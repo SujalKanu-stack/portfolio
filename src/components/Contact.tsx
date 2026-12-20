@@ -2,15 +2,25 @@
 
 import { useState } from "react";
 import { PERSONAL_INFO } from "@/data/content";
-import { Copy, Check, Send, Mail, Phone, AlertCircle, ArrowUp, FileText } from "lucide-react";
-import { GithubIcon, LinkedinIcon } from "./SocialIcons";
+import { Copy, Check, Mail } from "lucide-react";
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
-  const [copiedPhone, setCopiedPhone] = useState(false);
-  const [formData, setFormData] = useState({ name: "", email: "", message: "", honeypot: "" });
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    message: "",
+    honeypot: "",
+  });
+  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">(
+    "idle"
+  );
   const [feedback, setFeedback] = useState("");
+  const [invalidField, setInvalidField] = useState<
+    "name" | "email" | "message" | null
+  >(null);
+
+  const formEndpoint = process.env.NEXT_PUBLIC_FORM_ENDPOINT || "";
 
   const copyEmail = async () => {
     try {
@@ -18,49 +28,43 @@ export default function Contact() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback
-    }
-  };
-
-  const copyPhone = async () => {
-    try {
-      if (PERSONAL_INFO.socials.phone) {
-        await navigator.clipboard.writeText(PERSONAL_INFO.socials.phone);
-        setCopiedPhone(true);
-        setTimeout(() => setCopiedPhone(false), 2500);
-      }
-    } catch {
-      // Fallback
+      // Clipboard unavailable
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.honeypot) return; // Silent discard for bots
+    if (formData.honeypot) return;
 
-    // Client-side validation
     if (!formData.name.trim() || formData.name.trim().length < 2) {
+      setInvalidField("name");
       setStatus("error");
-      setFeedback("Please enter your name (minimum 2 characters).");
+      setFeedback("Enter your name (at least 2 characters).");
+      document.getElementById("name")?.focus();
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formData.email.trim() || !emailRegex.test(formData.email.trim())) {
+      setInvalidField("email");
       setStatus("error");
-      setFeedback("Please enter a valid email address.");
+      setFeedback("Enter a valid email address like name@example.com.");
+      document.getElementById("email")?.focus();
       return;
     }
     if (!formData.message.trim() || formData.message.trim().length < 10) {
+      setInvalidField("message");
       setStatus("error");
-      setFeedback("Message must be at least 10 characters long.");
+      setFeedback("Write a message of at least 10 characters.");
+      document.getElementById("message")?.focus();
       return;
     }
 
-    const endpoint = process.env.NEXT_PUBLIC_FORM_ENDPOINT;
-    if (!endpoint) {
+    setInvalidField(null);
+
+    if (!formEndpoint) {
       setStatus("error");
       setFeedback(
-        `Contact service endpoint is pending configuration. Please email directly using the link below or at ${PERSONAL_INFO.socials.email}.`
+        `Nothing was sent: this form is not connected yet. Email ${PERSONAL_INFO.socials.email} directly.`
       );
       return;
     }
@@ -69,9 +73,9 @@ export default function Contact() {
     setFeedback("");
 
     const submitUrl =
-      endpoint.startsWith("http://") || endpoint.startsWith("https://")
-        ? endpoint
-        : `https://formspree.io/f/${endpoint}`;
+      formEndpoint.startsWith("http://") || formEndpoint.startsWith("https://")
+        ? formEndpoint
+        : `https://formspree.io/f/${formEndpoint}`;
 
     try {
       const res = await fetch(submitUrl, {
@@ -89,26 +93,25 @@ export default function Contact() {
 
       if (res.ok) {
         setStatus("success");
-        setFeedback("Thank you! Your message has been sent successfully.");
+        setFeedback("Your message has been sent.");
         setFormData({ name: "", email: "", message: "", honeypot: "" });
       } else {
         const errorData = await res.json().catch(() => null);
         setStatus("error");
         setFeedback(
-          errorData?.error || "Submission failed. Please reach out via direct email below."
+          errorData?.error || "Submission failed. Email directly instead."
         );
       }
-    } catch (err) {
-      console.error("Contact form error:", err);
+    } catch {
       setStatus("error");
-      setFeedback("Network connection error. Please email directly via the link below.");
+      setFeedback("Network error. Email directly instead.");
     }
   };
 
-  const handleBackToTop = (e: React.MouseEvent) => {
+  const handleBackToTop = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (window.__lenis) {
-      window.__lenis.scrollTo(0, { duration: 0.85 });
+      window.__lenis.scrollTo(0, { duration: 0.45 });
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -121,227 +124,257 @@ export default function Contact() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="portfolio-section"
+      className="proof-ground studio-section border-t border-[var(--color-rule)]"
     >
-      <div className="portfolio-container flex flex-col">
-        <div>
-          <div className="mb-5 sm:mb-8">
-            <span className="text-xs font-mono text-[var(--accent)] uppercase tracking-widest font-semibold block mb-1">
-              05 / Contact
-            </span>
-            <h2
-              id="contact-heading"
-              className="fluid-h2 font-extrabold tracking-tight text-[var(--text)]"
-            >
+      <div className="container relative z-[var(--z-base)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-[var(--space-xl)] lg:gap-[var(--gap-columns)] items-start">
+          {/* Left column: direct contact details */}
+          <div className="lg:col-span-5 min-w-0">
+            <h2 id="contact-heading" className="mb-[var(--space-md)]">
               Get in touch
             </h2>
-          </div>
+            <p className="text-[var(--color-ink-2)] mb-[var(--space-xl)] max-w-[40ch]">
+              Write about full-stack engineering, smart contracts, hackathons, or internship roles.
+            </p>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-start">
-            {/* Left Column (5/12): Direct email & socials */}
-            <div className="lg:col-span-5 space-y-4">
-              <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed">
-                Whether you want to discuss full-stack development, smart contracts, or student opportunities, feel free to drop a line.
-              </p>
-
-              {/* Direct email card with copy */}
-              <div className="p-3 rounded-xl bg-[var(--surface)] border border-white/5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Mail className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                  <a
-                    href={`mailto:${PERSONAL_INFO.socials.email}`}
-                    className="text-xs text-[var(--text)] hover:text-[var(--accent)] truncate transition-colors font-mono"
-                  >
-                    {PERSONAL_INFO.socials.email}
-                  </a>
+            <dl className="m-0 border-t border-[var(--color-mark)]">
+              <div className="flex items-center justify-between gap-[var(--space-sm)] py-[var(--space-sm)] border-b border-[var(--color-rule)]">
+                <div className="min-w-0">
+                  <dt className="text-[length:var(--text-xs)] font-medium text-[var(--color-muted)]">
+                    Email
+                  </dt>
+                  <dd className="m-0 mt-[var(--space-3xs)]">
+                    <a
+                      href={`mailto:${PERSONAL_INFO.socials.email}`}
+                      className="text-[length:var(--text-sm)] font-medium text-[var(--color-ink)] link-editorial break-all"
+                    >
+                      {PERSONAL_INFO.socials.email}
+                    </a>
+                  </dd>
                 </div>
                 <button
                   type="button"
                   onClick={copyEmail}
                   aria-label="Copy email address"
-                  className="p-1 rounded text-[var(--muted)] hover:text-[var(--text)] transition-colors flex-shrink-0"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] border border-[var(--color-rule)] rounded-[var(--radius-card)] bg-[var(--color-paper-hi)] text-[var(--color-ink-2)] hover:text-[var(--color-ink)] hover:bg-[var(--color-paper-3)] active:translate-y-[1px] shrink-0 cursor-pointer transition-colors duration-[var(--dur-micro)] ease-[var(--ease-out)]"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? (
+                    <Check
+                      size={16}
+                      strokeWidth={1.75}
+                      className="text-[var(--color-success)]"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+                  )}
                 </button>
               </div>
 
-              {/* Direct phone card with copy */}
-              {PERSONAL_INFO.socials.phone && (
-                <div className="p-3 rounded-xl bg-[var(--surface)] border border-white/5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Phone className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                    <a
-                      href={`tel:${PERSONAL_INFO.socials.phoneRaw}`}
-                      className="text-xs text-[var(--text)] hover:text-[var(--accent)] truncate transition-colors font-mono"
-                    >
-                      {PERSONAL_INFO.socials.phone}
-                    </a>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={copyPhone}
-                    aria-label="Copy phone number"
-                    className="p-1 rounded text-[var(--muted)] hover:text-[var(--text)] transition-colors flex-shrink-0"
+              <div className="py-[var(--space-sm)] border-b border-[var(--color-rule)]">
+                <dt className="text-[length:var(--text-xs)] font-medium text-[var(--color-muted)] mb-[var(--space-xs)]">
+                  Links
+                </dt>
+                <dd className="m-0 flex flex-wrap items-center gap-[var(--space-lg)] text-[length:var(--text-sm)] font-medium">
+                  <a
+                    href={PERSONAL_INFO.socials.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="link-editorial"
                   >
-                    {copiedPhone ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              )}
-
-              {/* Social links & Resume - 3-column equal grid on all viewports */}
-              <div className="grid grid-cols-3 gap-2 w-full">
-                <a
-                  href={PERSONAL_INFO.socials.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-2 sm:p-2.5 rounded-xl bg-[var(--surface)] border border-white/5 text-[11px] sm:text-xs text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/30 flex items-center justify-center gap-1.5 transition-colors min-h-[42px]"
-                >
-                  <GithubIcon className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                  <span className="font-mono truncate">GitHub</span>
-                </a>
-
-                <a
-                  href={PERSONAL_INFO.socials.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-2 sm:p-2.5 rounded-xl bg-[var(--surface)] border border-white/5 text-[11px] sm:text-xs text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/30 flex items-center justify-center gap-1.5 transition-colors min-h-[42px]"
-                >
-                  <LinkedinIcon className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                  <span className="font-mono truncate">LinkedIn</span>
-                </a>
-
-                <a
-                  href={PERSONAL_INFO.resumePath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="View or download resume PDF"
-                  className="p-2 sm:p-2.5 rounded-xl bg-[var(--surface)] border border-white/5 text-[11px] sm:text-xs text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/30 flex items-center justify-center gap-1.5 transition-colors min-h-[42px]"
-                >
-                  <FileText className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0" />
-                  <span className="font-mono truncate">Resume</span>
-                </a>
+                    GitHub
+                  </a>
+                  <a
+                    href={PERSONAL_INFO.socials.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="link-editorial"
+                  >
+                    LinkedIn
+                  </a>
+                  <a
+                    href={PERSONAL_INFO.resumePath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="View or download resume PDF"
+                    className="link-editorial"
+                  >
+                    Resume
+                  </a>
+                </dd>
               </div>
-            </div>
+            </dl>
+          </div>
 
-            {/* Right Column (7/12): Compact Contact Form */}
-            <div className="lg:col-span-7">
-              <form
-                onSubmit={handleSubmit}
-                className="p-4 sm:p-6 rounded-2xl bg-[var(--surface)] border border-white/10 space-y-3.5 sm:space-y-4 shadow-xl"
-              >
-                {/* Honeypot field for bot detection */}
-                <div className="hidden" aria-hidden="true">
-                  <label htmlFor="hp-field">Leave this empty</label>
+          {/* Right column: flat obsidian contact form */}
+          <div className="lg:col-start-7 lg:col-span-6 min-w-0">
+            <form
+              onSubmit={handleSubmit}
+              data-endpoint={formEndpoint}
+              noValidate
+              className="bg-[var(--color-paper-hi)] border border-[var(--color-mark)] rounded-[var(--radius-card)] p-[var(--space-lg)] sm:p-[var(--space-xl)] space-y-[var(--space-md)]"
+            >
+              {/* Honeypot field for bot filtering */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="hp-field">Leave this empty</label>
+                <input
+                  type="text"
+                  id="hp-field"
+                  name="hp-field"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.honeypot}
+                  onChange={(e) => setFormData({ ...formData, honeypot: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-md)]">
+                <div>
+                  <label
+                    htmlFor="name"
+                    className="block text-[length:var(--text-sm)] font-medium text-[var(--color-ink-2)] mb-[var(--space-2xs)]"
+                  >
+                    Your name
+                  </label>
                   <input
                     type="text"
-                    id="hp-field"
-                    name="hp-field"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={formData.honeypot}
-                    onChange={(e) => setFormData({ ...formData, honeypot: e.target.value })}
+                    id="name"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    placeholder="Your name"
+                    aria-invalid={invalidField === "name" ? true : undefined}
+                    aria-describedby={invalidField === "name" ? "contact-feedback" : undefined}
+                    value={formData.name}
+                    onChange={(e) => { setFormData({ ...formData, name: e.target.value }); if (invalidField === "name") setInvalidField(null); }}
+                    className="field-studio"
                   />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="name" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
-                      Your Name
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      required
-                      placeholder="Jane Doe"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-1)] border border-white/10 text-[var(--text)] text-xs sm:text-sm focus:border-[var(--accent)] focus:outline-none transition-colors min-h-[42px]"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="email" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
-                      Your Email
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      required
-                      placeholder="jane@example.com"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-1)] border border-white/10 text-[var(--text)] text-xs sm:text-sm focus:border-[var(--accent)] focus:outline-none transition-colors min-h-[42px]"
-                    />
-                  </div>
                 </div>
 
                 <div>
-                  <label htmlFor="message" className="block text-[10px] font-mono uppercase tracking-wider text-[var(--muted)] mb-1">
-                    Message
+                  <label
+                    htmlFor="email"
+                    className="block text-[length:var(--text-sm)] font-medium text-[var(--color-ink-2)] mb-[var(--space-2xs)]"
+                  >
+                    Your email
                   </label>
-                  <textarea
-                    id="message"
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    autoComplete="email"
                     required
-                    rows={4}
-                    placeholder="Hi Sujal, I checked your AgriChain project and..."
-                    value={formData.message}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-1)] border border-white/10 text-[var(--text)] text-xs sm:text-sm focus:border-[var(--accent)] focus:outline-none transition-colors resize-none"
+                    placeholder="name@example.com"
+                    aria-invalid={invalidField === "email" ? true : undefined}
+                    aria-describedby={invalidField === "email" ? "contact-feedback" : undefined}
+                    value={formData.email}
+                    onChange={(e) => { setFormData({ ...formData, email: e.target.value }); if (invalidField === "email") setInvalidField(null); }}
+                    className="field-studio"
                   />
                 </div>
+              </div>
 
-                {/* Inline live status message */}
-                <div aria-live="polite">
-                  {status === "success" && (
-                    <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>{feedback}</span>
-                    </div>
-                  )}
+              <div>
+                <label
+                  htmlFor="message"
+                  className="block text-[length:var(--text-sm)] font-medium text-[var(--color-ink-2)] mb-[var(--space-2xs)]"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="message"
+                  name="message"
+                  required
+                  rows={4}
+                  placeholder="Share what you are working on or asking about."
+                  aria-invalid={invalidField === "message" ? true : undefined}
+                  aria-describedby={invalidField === "message" ? "contact-feedback" : undefined}
+                  value={formData.message}
+                  onChange={(e) => { setFormData({ ...formData, message: e.target.value }); if (invalidField === "message") setInvalidField(null); }}
+                  className="field-studio resize-y"
+                />
+              </div>
 
-                  {status === "error" && (
-                    <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
-                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>{feedback}</span>
-                    </div>
-                  )}
-                </div>
+              <div
+                id="contact-feedback"
+                aria-live="polite"
+                className="min-h-[1lh] text-[length:var(--text-sm)]"
+              >
+                {status === "success" && (
+                  <p className="text-[var(--color-success)]">{feedback}</p>
+                )}
+                {status === "error" && (
+                  <p className="text-[var(--color-error)]">{feedback}</p>
+                )}
+              </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-                  <button
-                    type="submit"
-                    disabled={status === "loading"}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-[var(--accent)] text-slate-950 font-semibold text-xs sm:text-sm hover:bg-[var(--accent-hover)] disabled:opacity-50 transition-colors flex items-center justify-center gap-2 min-h-[42px] cursor-pointer shadow-md shadow-[var(--accent)]/15"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{status === "loading" ? "Sending..." : "Send Message"}</span>
-                  </button>
+              <div className="flex flex-wrap items-center justify-between gap-[var(--space-md)] pt-[var(--space-xs)]">
+                <button
+                  type="submit"
+                  disabled={status === "loading"}
+                  aria-busy={status === "loading" ? true : undefined}
+                  className="btn-studio"
+                >
+                  {status === "loading" ? "Sending..." : "Send message"}
+                </button>
 
-                  <a
-                    href={`mailto:${PERSONAL_INFO.socials.email}?subject=Portfolio%20Inquiry`}
-                    className="text-center sm:text-right text-[11px] sm:text-xs font-mono text-[var(--muted-dark)] hover:text-[var(--accent)] transition-colors inline-flex items-center justify-center sm:justify-end gap-1.5 py-1"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Or send via mail client &rarr;</span>
-                  </a>
-                </div>
-              </form>
-            </div>
+                <a
+                  href={`mailto:${PERSONAL_INFO.socials.email}?subject=Portfolio%20Inquiry`}
+                  className="inline-flex items-center gap-[var(--space-xs)] text-[length:var(--text-sm)] font-medium text-[var(--color-ink-2)] link-editorial"
+                >
+                  <Mail size={16} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Open mail client</span>
+                </a>
+              </div>
+            </form>
           </div>
         </div>
 
-        {/* Integrated 1-line Footer at the bottom of the contact section */}
-        <div className="pt-6 sm:pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-center sm:text-left text-[10px] sm:text-[11px] font-mono text-[var(--muted-dark)] mt-10 sm:mt-16">
-          <p>&copy; {new Date().getFullYear()} Sujal Kumar Kanu &bull; BMSIT&M Bengaluru</p>
-          <a
-            href="#home"
-            onClick={handleBackToTop}
-            className="flex items-center gap-1 hover:text-[var(--accent)] transition-colors focus:outline-none py-1"
-          >
-            <span>Top</span>
-            <ArrowUp className="w-3 h-3" />
-          </a>
-        </div>
+        {/* Letter-close footer */}
+        <footer className="mt-[var(--space-3xl)] pt-[var(--space-xl)] border-t border-[var(--color-mark)] flex flex-col sm:flex-row sm:items-end justify-between gap-[var(--space-lg)]">
+          <div>
+            <p className="font-display text-[length:var(--text-xl)] text-[var(--color-ink)] leading-[1.15]">
+              Sujal Kumar Kanu
+            </p>
+            <p className="text-[length:var(--text-sm)] text-[var(--color-muted)] mt-[var(--space-2xs)] num">
+              Bengaluru, Karnataka, {new Date().getFullYear()}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-[var(--space-lg)] text-[length:var(--text-sm)] text-[var(--color-ink-2)]">
+            <a
+              href={PERSONAL_INFO.socials.github}
+              target="_blank"
+              rel="noreferrer"
+              className="link-editorial"
+            >
+              GitHub
+            </a>
+            <a
+              href={PERSONAL_INFO.socials.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="link-editorial"
+            >
+              LinkedIn
+            </a>
+            <a
+              href={PERSONAL_INFO.resumePath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-editorial"
+            >
+              Resume
+            </a>
+            <a
+              href="#home"
+              onClick={handleBackToTop}
+              className="link-editorial"
+            >
+              Back to top
+            </a>
+          </div>
+        </footer>
       </div>
     </section>
   );

@@ -205,8 +205,6 @@ export const PERSONAL_INFO = {
     github: "https://github.com/SujalKanu-stack",
     linkedin: "https://www.linkedin.com/in/sujal-kumar-kanu/",
     email: "sujalguptaa121@gmail.com",
-    phone: "+91 9905206764",
-    phoneRaw: "+919905206764",
   },
   resumePath: withBase("/Sujal_Kumar_Kanu_Resume_2026.pdf"),
 };
