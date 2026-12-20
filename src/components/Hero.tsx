@@ -3,35 +3,34 @@ import path from "path";
 import { PERSONAL_INFO } from "@/data/content";
 import ProfilePortrait from "./ProfilePortrait";
 import HeroClient from "./HeroClient";
-import LiveStatusStrip from "./LiveStatusStrip";
 
 export default function Hero() {
-  const resumeDiskPath = path.join(process.cwd(), "public", "Sujal_Kumar_Kanu_Resume_2026.pdf");
+  const resumeDiskPath = path.join(
+    process.cwd(),
+    "public",
+    "Sujal_Kumar_Kanu_Resume_2026.pdf"
+  );
   const hasResume = fs.existsSync(resumeDiskPath);
 
   return (
     <section
       id="home"
       aria-label="Home Introduction"
-      className="hero-panel w-full relative z-10"
+      className="proof-ground proof-fade-bottom hero-stage w-full"
     >
-      {/* Ambient background glow: slow drifting pure CSS field */}
-      <div className="ambient-hero-glow" aria-hidden="true" />
-
-      <div className="portfolio-container flex flex-col justify-between flex-1 h-full min-h-0">
-        <div className="pt-1 sm:pt-4 my-auto flex flex-col-reverse md:flex-row items-center gap-5 sm:gap-8 lg:gap-14">
-          <HeroClient
-            hasResume={hasResume}
-            resumePath={PERSONAL_INFO.resumePath}
-            socials={PERSONAL_INFO.socials}
-          />
-          <div className="flex-shrink-0">
+      <div className="container relative z-[var(--z-base)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-center gap-[var(--space-lg)] lg:gap-[var(--space-2xl)]">
+          <div className="order-2 lg:order-1 min-w-0">
+            <HeroClient
+              hasResume={hasResume}
+              resumePath={PERSONAL_INFO.resumePath}
+              socials={PERSONAL_INFO.socials}
+            />
+          </div>
+          <div className="order-1 lg:order-2 w-full max-w-[200px] sm:max-w-[260px] lg:max-w-[390px] lg:justify-self-end mx-auto lg:mx-0">
             <ProfilePortrait />
           </div>
         </div>
-
-        {/* Live bottom status strip */}
-        <LiveStatusStrip />
       </div>
     </section>
   );
