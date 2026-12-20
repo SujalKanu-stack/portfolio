@@ -98,10 +98,19 @@ export function useScrollSpy() {
     const el = document.getElementById(id);
     if (!el) return;
 
+    const navH =
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue("--nav-h")
+      ) || 68;
+    const targetTop =
+      id === "home"
+        ? 0
+        : Math.max(0, el.getBoundingClientRect().top + window.scrollY - navH);
+
     if (window.__lenis) {
-      window.__lenis.scrollTo(el, { duration: 0.85, offset: 0 });
+      window.__lenis.scrollTo(targetTop, { duration: 0.45 });
     } else {
-      el.scrollIntoView({ behavior: "smooth" });
+      window.scrollTo({ top: targetTop, behavior: "smooth" });
     }
 
     if (window.history.pushState) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ProjectItem } from "@/data/content";
-import { ArrowUpRight, CheckCircle2, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 
 interface ProjectDialogProps {
   project: ProjectItem | null;
@@ -21,16 +21,15 @@ export default function ProjectDialog({
   const activeTriggerRef = useRef<HTMLElement | null>(null);
   const scrollYRef = useRef<number>(0);
 
-  // Open modal when isOpen changes to true
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     if (isOpen && project) {
-      activeTriggerRef.current = triggerElement || (document.activeElement as HTMLElement);
+      activeTriggerRef.current =
+        triggerElement || (document.activeElement as HTMLElement);
       scrollYRef.current = window.scrollY;
 
-      // Stop Lenis while dialog is open
       if (window.__lenis) {
         window.__lenis.stop();
       }
@@ -39,7 +38,6 @@ export default function ProjectDialog({
         dialog.showModal();
       }
 
-      // Preserve exact scroll position
       window.scrollTo({ top: scrollYRef.current, behavior: "instant" });
     }
   }, [isOpen, project, triggerElement]);
@@ -54,13 +52,12 @@ export default function ProjectDialog({
     }
 
     if (window.__lenis) {
+      window.__lenis.scrollTo(targetScrollY, { immediate: true });
       window.__lenis.start();
     }
 
-    // Maintain exact scroll position
     window.scrollTo({ top: targetScrollY, behavior: "instant" });
 
-    // Return focus to triggering button before unmounting
     if (targetTrigger && typeof targetTrigger.focus === "function") {
       targetTrigger.focus({ preventScroll: true });
     }
@@ -68,7 +65,6 @@ export default function ProjectDialog({
     onClose();
   };
 
-  // Close when clicking outside on backdrop
   const handleBackdropClick = (e: React.MouseEvent<HTMLDialogElement>) => {
     if (e.target === dialogRef.current) {
       handleClose();
@@ -82,8 +78,13 @@ export default function ProjectDialog({
 
   if (!project) return null;
 
-  const isInProgress = project.status === "in-progress";
-  const isPrivate = project.visibility === "private";
+  const statusMeta = [
+    project.status === "in-progress" ? "In progress" : null,
+    project.visibility === "private" ? "Private" : null,
+    project.year ?? null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <dialog
@@ -92,74 +93,60 @@ export default function ProjectDialog({
       onClick={handleBackdropClick}
       aria-labelledby="dialog-project-title"
       data-lenis-prevent
-      className="project-dialog bg-[#16120E] text-[var(--text)] border border-white/10 shadow-2xl p-0 w-[min(560px,92vw)] max-h-[80svh] sm:rounded-2xl rounded-t-2xl rounded-b-none outline-none overflow-hidden animate-dialog-in backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+      className="project-dialog"
     >
       <div
         data-lenis-prevent
-        className="flex flex-col max-h-[80svh] overflow-y-auto p-5 sm:p-7"
+        className="flex flex-col max-h-[84svh] overflow-y-auto p-[var(--space-lg)] sm:p-[var(--space-xl)]"
       >
-        {/* Header with Title and Close Button */}
-        <div className="flex items-start justify-between gap-4 mb-3">
+        <div className="flex items-start justify-between gap-[var(--space-md)] mb-[var(--space-sm)]">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              {isInProgress && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20 font-semibold tracking-wide">
-                  In progress
-                </span>
-              )}
-              {isPrivate && (
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/5 text-[var(--muted)] border border-white/10 font-semibold tracking-wide">
-                  Private
-                </span>
-              )}
-              {project.year && (
-                <span className="text-[11px] font-mono text-[var(--muted-dark)] font-medium">
-                  {project.year}
-                </span>
-              )}
-            </div>
-
             <h3
               id="dialog-project-title"
-              className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] leading-snug"
+              className="text-[length:var(--text-2xl)] font-display font-normal text-[var(--color-ink)] leading-[1.1]"
             >
               {project.title}
             </h3>
+            {statusMeta && (
+              <p className="mt-[var(--space-2xs)] text-[length:var(--text-sm)] text-[var(--color-muted)] num">
+                {statusMeta}
+              </p>
+            )}
           </div>
 
           <button
             type="button"
             onClick={handleClose}
             aria-label="Close dialog"
-            className="p-1.5 rounded-lg text-[var(--muted)] hover:text-[var(--text)] hover:bg-white/5 transition-colors focus-visible:ring-1 focus-visible:ring-[var(--accent)] flex-shrink-0"
+            className="inline-flex items-center justify-center w-[44px] h-[44px] border border-[var(--color-rule)] rounded-[var(--radius-card)] bg-[var(--color-paper-2)] text-[var(--color-ink)] hover:bg-[var(--color-paper-3)] active:translate-y-[1px] shrink-0 cursor-pointer transition-colors duration-[var(--dur-micro)] ease-[var(--ease-out)]"
           >
-            <X className="w-5 h-5" />
+            <X size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Tagline */}
-        <p className="text-xs sm:text-sm text-[var(--accent)] font-medium mb-3 leading-relaxed">
+        <p className="text-[var(--color-ink)] font-medium mb-[var(--space-xs)]">
           {project.tagline}
         </p>
 
-        {/* 2 to 3 Sentence Factual Description */}
-        <p className="text-xs sm:text-sm text-[var(--muted)] leading-relaxed mb-4">
+        <p className="text-[length:var(--text-sm)] text-[var(--color-ink-2)] mb-[var(--space-lg)] max-w-[58ch]">
           {project.description}
         </p>
 
-        {/* 3 Factual Bullets */}
         {project.bullets && project.bullets.length > 0 && (
-          <div className="mb-4">
-            <h4 className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--muted-dark)] mb-2">
-              Key Architecture & Workflows
+          <div className="pt-[var(--space-md)] border-t border-[var(--color-rule)] mb-[var(--space-lg)]">
+            <h4 className="text-[length:var(--text-sm)] font-medium text-[var(--color-muted)] mb-[var(--space-sm)]">
+              Key architecture and workflows
             </h4>
-            <ul className="space-y-2">
+            <ul className="m-0 p-0 list-none space-y-[var(--space-xs)]">
               {project.bullets.map((bullet: string, idx: number) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2 text-xs text-[var(--text)] leading-relaxed"
+                  className="flex items-baseline gap-[var(--space-sm)] text-[length:var(--text-sm)] text-[var(--color-ink-2)]"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[var(--accent)] flex-shrink-0 mt-0.5" />
+                  <span
+                    aria-hidden="true"
+                    className="w-3 h-[1px] bg-[var(--color-accent)] shrink-0 translate-y-[-3px]"
+                  />
                   <span>{bullet}</span>
                 </li>
               ))}
@@ -167,62 +154,51 @@ export default function ProjectDialog({
           </div>
         )}
 
-        {/* Tech Stack Tags */}
-        <div className="mb-5">
-          <h4 className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[var(--muted-dark)] mb-2">
-            Technologies & Tools
+        <div className="pt-[var(--space-md)] border-t border-[var(--color-rule)] mb-[var(--space-lg)]">
+          <h4 className="text-[length:var(--text-sm)] font-medium text-[var(--color-muted)] mb-[var(--space-xs)]">
+            Technologies and tools
           </h4>
-          <div className="flex flex-wrap gap-1.5">
-            {project.stack.map((tech: string) => (
-              <span
-                key={tech}
-                className="px-2 py-0.5 text-[10px] font-mono bg-white/5 text-[var(--muted)] rounded border border-white/5"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
+          <p className="text-[length:var(--text-sm)] text-[var(--color-ink)]">
+            {project.stack.join(", ")}
+          </p>
         </div>
 
-        {/* Actions / Links ONLY if a URL exists */}
-        <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3 mt-auto">
-          <div className="text-[11px] text-[var(--muted-dark)] font-mono">
-            {!project.repoUrl && !project.liveUrl && (
-              <span>Architecture walkthrough available upon request</span>
-            )}
-          </div>
+        <div className="pt-[var(--space-md)] border-t border-[var(--color-mark)] flex flex-wrap items-center justify-between gap-[var(--space-md)] mt-auto">
+          <p className="text-[length:var(--text-sm)] text-[var(--color-muted)]">
+            {!project.repoUrl && !project.liveUrl
+              ? "Walkthrough available on request."
+              : "Source and links."}
+          </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-[var(--space-xs)]">
             {project.repoUrl && (
               <a
                 href={project.repoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.title} repository, opens in a new tab`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--accent)] text-slate-950 text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+                className="btn-studio btn-studio-primary btn-studio-sm"
               >
                 <span>Repository</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </a>
             )}
-
             {project.liveUrl && (
               <a
                 href={project.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.title} live demo, opens in a new tab`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 text-[var(--text)] text-xs font-semibold hover:bg-white/20 transition-colors focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+                className="btn-studio btn-studio-sm"
               >
-                <span>Live Demo</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span>Live demo</span>
+                <ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
               </a>
             )}
-
             <button
               type="button"
               onClick={handleClose}
-              className="px-3.5 py-1.5 rounded-full bg-white/5 text-[var(--muted)] hover:text-[var(--text)] hover:bg-white/10 text-xs font-medium transition-colors"
+              className="btn-studio btn-studio-sm"
             >
               Close
             </button>

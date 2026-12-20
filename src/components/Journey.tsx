@@ -1,77 +1,87 @@
-import { JOURNEY, JourneyItem, SECTIONS } from "@/data/content";
+import { JOURNEY, JourneyItem } from "@/data/content";
+
+function formatYear(raw: string) {
+  return raw.replace(/–/g, " to ");
+}
 
 export default function Journey() {
-  const educationItems = JOURNEY.filter((item) => item.category === "Education");
-  const hackathonItems = JOURNEY.filter((item) => item.category === "Hackathon");
-  const certificationItems = JOURNEY.filter((item) => item.category === "Certification");
-
-  const renderColumn = (title: string, items: JourneyItem[]) => (
-    <div className="flex flex-col h-full bg-[var(--surface)] p-4 sm:p-5 md:p-6 rounded-2xl border border-white/5">
-      <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent)] mb-3 pb-2 border-b border-white/5">
-        {title}
-      </h3>
-
-      <div className="space-y-3.5 sm:space-y-4">
-        {items.map((item, idx) => (
-          <div key={idx} className="flex gap-2.5 sm:gap-3 items-baseline">
-            <span className="text-[10px] font-mono text-[var(--muted-dark)] font-semibold flex-shrink-0 w-16 leading-tight">
-              {item.year}
-            </span>
-            <div className="min-w-0 flex-1">
-              {item.credentialUrl ? (
-                <a
-                  href={item.credentialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-[var(--text)] hover:text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
-                >
-                  <span className="truncate">{item.title}</span>
-                  <span className="text-[10px] text-[var(--accent)]">&nearr;</span>
-                </a>
-              ) : (
-                <h4 className="text-xs font-bold text-[var(--text)] truncate">
-                  {item.title}
-                </h4>
-              )}
-              <p className="text-[11px] text-[var(--muted)] truncate">
-                {item.institution}
-              </p>
-              {item.details && (
-                <p className="text-[10px] text-[var(--muted-dark)] line-clamp-2 mt-0.5 leading-tight">
-                  {item.details}
-                </p>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const groups: { title: string; items: JourneyItem[] }[] = [
+    {
+      title: "Education",
+      items: JOURNEY.filter((item) => item.category === "Education"),
+    },
+    {
+      title: "Hackathons",
+      items: JOURNEY.filter((item) => item.category === "Hackathon"),
+    },
+    {
+      title: "Certifications",
+      items: JOURNEY.filter((item) => item.category === "Certification"),
+    },
+  ];
 
   return (
     <section
       id="journey"
       aria-labelledby="journey-heading"
-      className="portfolio-section"
+      className="studio-section bg-[var(--color-paper-2)] border-t border-[var(--color-rule)]"
     >
-      <div className="portfolio-container">
-        <div className="mb-5 sm:mb-8">
-          <span className="text-xs font-mono text-[var(--accent)] uppercase tracking-widest font-semibold block mb-1">
-            {SECTIONS[3].eyebrow}
-          </span>
-          <h2
-            id="journey-heading"
-            className="fluid-h2 font-extrabold tracking-tight text-[var(--text)]"
-          >
-            Academic & Competitive Journey
-          </h2>
+      <div className="container">
+        <div className="mb-[var(--space-2xl)]">
+          <h2 id="journey-heading">Education and track record</h2>
         </div>
 
-        {/* 3 Equal Columns on Desktop */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
-          {renderColumn("Education", educationItems)}
-          {renderColumn("Hackathons", hackathonItems)}
-          {renderColumn("Certifications", certificationItems)}
+        <div className="space-y-[var(--space-2xl)]">
+          {groups.map((group) => (
+            <div
+              key={group.title}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-[var(--space-md)] lg:gap-[var(--gap-columns)] items-start"
+            >
+              <div className="lg:col-span-3 pt-[var(--space-sm)] border-t border-[var(--color-mark)]">
+                <h3 className="text-[length:var(--text-title)] font-display font-normal text-[var(--color-ink)]">
+                  {group.title}
+                </h3>
+              </div>
+
+              <div className="lg:col-span-9 border-t border-[var(--color-mark)] min-w-0">
+                {group.items.map((item, idx) => (
+                  <div
+                    key={`${item.title}-${idx}`}
+                    className="grid grid-cols-1 sm:grid-cols-[140px_minmax(0,1fr)] gap-[var(--space-2xs)] sm:gap-[var(--space-lg)] py-[var(--space-md)] border-b border-[var(--color-rule)] items-baseline"
+                  >
+                    <p className="text-[length:var(--text-sm)] text-[var(--color-muted)] num">
+                      {formatYear(item.year)}
+                    </p>
+                    <div className="min-w-0">
+                      {item.credentialUrl ? (
+                        <a
+                          href={item.credentialUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[length:var(--text-md)] font-medium text-[var(--color-ink)] link-editorial"
+                        >
+                          {item.title}
+                        </a>
+                      ) : (
+                        <p className="text-[length:var(--text-md)] font-medium text-[var(--color-ink)]">
+                          {item.title}
+                        </p>
+                      )}
+                      <p className="text-[length:var(--text-sm)] text-[var(--color-ink-2)] mt-[var(--space-3xs)]">
+                        {item.institution}
+                        {item.location ? `, ${item.location}` : ""}
+                      </p>
+                      {item.details && (
+                        <p className="text-[length:var(--text-sm)] text-[var(--color-muted)] mt-[var(--space-2xs)] max-w-[65ch]">
+                          {item.details}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>

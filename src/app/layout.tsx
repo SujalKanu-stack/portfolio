@@ -1,30 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Caveat } from "next/font/google";
+import { Hedvig_Letters_Serif, Geist } from "next/font/google";
 import "./globals.css";
 import React from "react";
+import { PERSONAL_INFO } from "@/data/content";
 
-const inter = Inter({
-  variable: "--font-inter",
+const hedvig = Hedvig_Letters_Serif({
+  variable: "--font-hedvig",
   subsets: ["latin"],
+  axes: ["opsz"],
   display: "swap",
 });
 
-const caveat = Caveat({
-  variable: "--font-caveat",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
+  weight: ["400", "500"],
   display: "swap",
-  weight: "700",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#FF7A1A",
+  themeColor: "#0B0A09",
   width: "device-width",
   initialScale: 1,
 };
 
-import { PERSONAL_INFO } from "@/data/content";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sujalkanu-stack.github.io/portfolio";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://sujalkanu-stack.github.io/portfolio";
 
 export const metadata: Metadata = {
   title: "Sujal Kumar Kanu | Portfolio",
@@ -78,10 +79,7 @@ export default function RootLayout({
     name: "Sujal Kumar Kanu",
     jobTitle: "Computer Science & Engineering Student",
     url: siteUrl,
-    sameAs: [
-      PERSONAL_INFO.socials.github,
-      PERSONAL_INFO.socials.linkedin,
-    ],
+    sameAs: [PERSONAL_INFO.socials.github, PERSONAL_INFO.socials.linkedin],
     alumniOf: {
       "@type": "CollegeOrUniversity",
       name: "BMS Institute of Technology & Management (VTU)",
@@ -98,25 +96,23 @@ export default function RootLayout({
   };
 
   return (
-    <html
-      lang="en"
-      data-theme="ember"
-      className={`${inter.variable} ${caveat.variable} antialiased`}
-    >
+    <html lang="en" className={`${hedvig.variable} ${geist.variable}`}>
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        <noscript>
-          <style>{`#boot-overlay { display: none !important; }`}</style>
-        </noscript>
       </head>
-      <body className="min-h-screen flex flex-col selection:bg-[var(--accent)] selection:text-black">
+      <body className="min-h-screen flex flex-col">
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
         {children}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.hallmarkSlots=(m)=>{for(const[k,v]of Object.entries(m)){const s=document.querySelector('[data-slot="'+k+'"]');if(!s)continue;const im=new Image();im.src=typeof v==='string'?v:v.src;im.alt=(typeof v==='object'&&v.alt)||s.dataset.alt||'';s.querySelectorAll(':scope > img').forEach((o)=>o.remove());s.prepend(im);}};document.querySelectorAll('[data-slot] img').forEach((i)=>{if(i.complete&&!i.naturalWidth)i.remove();else i.addEventListener('error',()=>i.remove(),{once:true});});`,
+          }}
+        />
       </body>
     </html>
   );
